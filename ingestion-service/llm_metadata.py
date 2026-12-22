@@ -5,6 +5,7 @@ import logging
 import re
 
 from config import (
+    HF_ROUTER_URL,
     HUGGINGFACE_TOKEN,
     METADATA_LLM_MODEL,
     METADATA_LLM_PROVIDER,
@@ -85,6 +86,14 @@ def _normalize_llm_result(parsed: dict, title: str, snippet: str, cve_id: str | 
     }
 
 
+def _router_model() -> str:
+    """Model id for the HF router: "model:provider" unless provider is unset/auto."""
+    provider = (METADATA_LLM_PROVIDER or "").strip()
+    if not provider or provider.lower() == "auto":
+        return METADATA_LLM_MODEL
+    return f"{METADATA_LLM_MODEL}:{provider}"
+
+
 def _call_cohere(prompt: str) -> str | None:
     if not HUGGINGFACE_TOKEN:
         return None
@@ -97,12 +106,12 @@ def _call_cohere(prompt: str) -> str | None:
 
     try:
         client = InferenceClient(
-            provider=METADATA_LLM_PROVIDER,
+            base_url=HF_ROUTER_URL,
             api_key=HUGGINGFACE_TOKEN,
         )
         response = client.chat_completion(
             messages=[{"role": "user", "content": prompt}],
-            model=METADATA_LLM_MODEL,
+            model=_router_model(),
             max_tokens=256,
             temperature=0,
         )

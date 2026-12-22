@@ -54,6 +54,17 @@ class TestSummarizeWithCohere:
         result = summarizer._summarize_with_cohere("some article text")
         assert result == "a summary with padding"
 
+    def test_client_uses_hf_router_without_provider_and_configured_model(self, mocker):
+        from services import summarizer
+        mocker.patch.object(summarizer, "HF_TOKEN", "fake-token")
+        mock_client = MagicMock()
+        mock_client.chat.completions.create.return_value.choices[0].message.content = "ok"
+        client_cls = mocker.patch("huggingface_hub.InferenceClient", return_value=mock_client)
+        summarizer._summarize_with_cohere("some article text")
+        client_cls.assert_called_once_with(base_url=summarizer.HF_ROUTER_URL, token="fake-token")
+        assert "provider" not in client_cls.call_args.kwargs
+        assert mock_client.chat.completions.create.call_args.kwargs["model"] == summarizer.COHERE_MODEL
+
     def test_exception_returns_none_instead_of_raising(self, mocker):
         from services import summarizer
         mocker.patch.object(summarizer, "HF_TOKEN", "fake-token")

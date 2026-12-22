@@ -30,10 +30,13 @@ MAX_EMBEDDING_INPUT_CHARS = 512 * 4  # ~512 tokens for MiniLM
 
 # ─── Metadata extraction ─────────────────────────────────────────────────────
 HUGGINGFACE_TOKEN = os.getenv("HUGGINGFACE_TOKEN", "")
+HF_ROUTER_URL = "https://router.huggingface.co/v1"
 METADATA_LLM_MODEL = os.getenv(
     "METADATA_LLM_MODEL",
-    "CohereLabs/tiny-aya-global",
+    "CohereLabs/c4ai-command-r7b-12-2024",
 )
+# Provider suffix appended to the model on the HF router ("model:provider").
+# "auto" or empty lets HF pick a provider.
 METADATA_LLM_PROVIDER = os.getenv("METADATA_LLM_PROVIDER", "cohere")
 
 KNOWN_TOPIC_TAGS = (
