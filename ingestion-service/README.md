@@ -48,8 +48,8 @@ docker compose exec ingestion-service python scripts/publish_test_job.py
 | `RSS_FEED_TIMEOUT` | `10` | Per-feed fetch timeout (seconds) |
 | `EMBEDDING_MODEL` | `sentence-transformers/all-MiniLM-L6-v2` | Embedding model |
 | `HUGGINGFACE_TOKEN` | — | HF token for metadata LLM |
-| `METADATA_LLM_MODEL` | `CohereLabs/tiny-aya-global` | Metadata LLM model |
-| `METADATA_LLM_PROVIDER` | `cohere` | HF inference provider |
+| `METADATA_LLM_MODEL` | `CohereLabs/c4ai-command-r7b-12-2024` | Metadata LLM model (served via the HF router) |
+| `METADATA_LLM_PROVIDER` | `cohere` | Provider suffix on the HF router (`model:provider`); `auto` or empty lets HF choose |
 
 During ingest, articles get `cve_id` (regex), then `severity`, `affected_system`, and `topic_tags`
 from Cohere via HF when a token is set, with regex/keyword fallback if the call fails.

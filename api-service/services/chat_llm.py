@@ -1,6 +1,5 @@
 """LLM-backed chat understanding.
-Uses the same hosted CohereLabs/tiny-aya-global model (via Hugging Face's
-InferenceClient, provider="cohere") already approved for article
+Uses the same hosted Cohere model (via Hugging Face's router) as article
 summarization, for two jobs: classifying a chat message's intent, and
 answering a question grounded on one specific article's real content.
 Both return None on any failure (network, bad JSON, rate limit) so callers
@@ -14,7 +13,8 @@ import os
 logger = logging.getLogger(__name__)
 
 HF_TOKEN = os.getenv("HUGGINGFACE_TOKEN")
-COHERE_MODEL = "CohereLabs/tiny-aya-global"
+HF_ROUTER_URL = "https://router.huggingface.co/v1"
+COHERE_MODEL = "CohereLabs/c4ai-command-r7b-12-2024"
 MAX_INPUT_CHARS = 2000
 
 VALID_INTENTS = {"search", "analyze", "subscribe", "chitchat"}
@@ -44,7 +44,7 @@ Question: {question}"""
 
 def _client():
     from huggingface_hub import InferenceClient
-    return InferenceClient(provider="cohere", token=HF_TOKEN)
+    return InferenceClient(base_url=HF_ROUTER_URL, token=HF_TOKEN)
 
 
 def classify_intent(user_input: str) -> dict | None:

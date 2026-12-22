@@ -7,6 +7,7 @@ if INGESTION_DIR not in sys.path:
     sys.path.insert(0, INGESTION_DIR)
 
 import metadata
+import llm_metadata
 from llm_metadata import _normalize_llm_result, _parse_llm_response, enrich_metadata_with_llm
 
 
@@ -91,3 +92,37 @@ def test_enrich_metadata_falls_back_on_failed_llm_response(monkeypatch):
         "Company confirms leak of user data",
     )
     assert "data breach" in result["topic_tags"]
+
+
+def test_router_model_appends_provider_suffix(monkeypatch):
+    monkeypatch.setattr(llm_metadata, "METADATA_LLM_MODEL", "org/some-model")
+    monkeypatch.setattr(llm_metadata, "METADATA_LLM_PROVIDER", "cohere")
+    assert llm_metadata._router_model() == "org/some-model:cohere"
+
+
+def test_router_model_is_bare_for_auto_or_empty_provider(monkeypatch):
+    monkeypatch.setattr(llm_metadata, "METADATA_LLM_MODEL", "org/some-model")
+    for provider in ("auto", " AUTO ", "", "   ", None):
+        monkeypatch.setattr(llm_metadata, "METADATA_LLM_PROVIDER", provider)
+        assert llm_metadata._router_model() == "org/some-model"
+
+
+def test_call_cohere_uses_hf_router_without_provider(monkeypatch):
+    from unittest.mock import MagicMock
+
+    import huggingface_hub
+
+    monkeypatch.setattr(llm_metadata, "HUGGINGFACE_TOKEN", "fake-token")
+    monkeypatch.setattr(llm_metadata, "METADATA_LLM_MODEL", "org/some-model")
+    monkeypatch.setattr(llm_metadata, "METADATA_LLM_PROVIDER", "cohere")
+    mock_client = MagicMock()
+    mock_client.chat_completion.return_value.choices[0].message.content = '{"severity": null}'
+    client_cls = MagicMock(return_value=mock_client)
+    monkeypatch.setattr(huggingface_hub, "InferenceClient", client_cls)
+
+    result = llm_metadata._call_cohere("prompt")
+
+    assert result == '{"severity": null}'
+    client_cls.assert_called_once_with(base_url=llm_metadata.HF_ROUTER_URL, api_key="fake-token")
+    assert "provider" not in client_cls.call_args.kwargs
+    assert mock_client.chat_completion.call_args.kwargs["model"] == "org/some-model:cohere"

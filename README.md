@@ -43,7 +43,7 @@ All three run together via Docker Compose, alongside Postgres and Redis.
 cp .env.example .env
 ```
 
-Fill in the values - see [`.env.example`](.env.example) for what each one is for. At minimum you'll need a [HuggingFace token](https://huggingface.co/settings/tokens) - used for the local embedding/sentiment models, and to authenticate HuggingFace's InferenceClient, which is how the app reaches the hosted Cohere model for summaries, intent classification, and Ask AI.
+Fill in the values - see [`.env.example`](.env.example) for what each one is for. At minimum you'll need a [HuggingFace token](https://huggingface.co/settings/tokens) - used for the local embedding/sentiment models, and to authenticate HuggingFace's InferenceClient, which is how the app reaches the hosted Cohere model for summaries, intent classification, and Ask AI. These hosted calls are billed through HuggingFace Inference Providers; if your account has no credits, HF returns HTTP 402 and these features fall back to local/keyword behavior.
 
 2. Bring up the full stack with Docker Compose:
 

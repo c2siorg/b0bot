@@ -1,8 +1,7 @@
 """Article summary generation.
 
-Tries the hosted CohereLabs/tiny-aya-global model via Hugging Face's
-InferenceClient (provider="cohere") first, since it benchmarked ~3x
-faster than running distilbart-cnn-12-6 locally. Falls back to the
+Tries a hosted Cohere model via Hugging Face's router first (hosted
+benchmarked ~3x faster than local distilbart-cnn-12-6). Falls back to the
 local model if the hosted call fails or Cohere/HF is down, so summary
 generation never hard-depends on an external service being up.
 """
@@ -12,7 +11,8 @@ import os
 logger = logging.getLogger(__name__)
 
 HF_TOKEN = os.getenv("HUGGINGFACE_TOKEN")
-COHERE_MODEL = "CohereLabs/tiny-aya-global"
+HF_ROUTER_URL = "https://router.huggingface.co/v1"
+COHERE_MODEL = "CohereLabs/c4ai-command-r7b-12-2024"
 LOCAL_MODEL = "sshleifer/distilbart-cnn-12-6"
 MAX_INPUT_CHARS = 2000
 
@@ -40,7 +40,7 @@ def _summarize_with_cohere(text: str) -> str | None:
         return None
     try:
         from huggingface_hub import InferenceClient
-        client = InferenceClient(provider="cohere", token=HF_TOKEN)
+        client = InferenceClient(base_url=HF_ROUTER_URL, token=HF_TOKEN)
         completion = client.chat.completions.create(
             model=COHERE_MODEL,
             messages=[{
