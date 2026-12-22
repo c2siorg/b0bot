@@ -36,7 +36,7 @@ def _fetch_pending_articles(conn, limit: int) -> list[dict]:
             """
             SELECT id, content
             FROM articles
-            WHERE summary IS NULL
+            WHERE summary IS NULL AND content IS NOT NULL AND TRIM(content) != ''
             ORDER BY ingested_at DESC
             LIMIT %(limit)s
             """,

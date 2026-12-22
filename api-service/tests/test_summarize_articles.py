@@ -91,3 +91,19 @@ class TestRunOnce:
 
         select_call = mock_cur.execute.call_args_list[0]
         assert select_call[0][1] == {"limit": 5}
+    
+    def test_fetch_pending_articles_excludes_blank_content(self, mocker):
+        from jobs import summarize_articles
+
+        conn_cm, mock_conn, mock_cur = make_conn_mock()
+
+        summarize_articles._fetch_pending_articles(mock_conn, limit=5)
+
+        query = mock_cur.execute.call_args[0][0]
+        params = mock_cur.execute.call_args[0][1]
+
+        assert "summary IS NULL" in query
+        assert "content IS NOT NULL" in query
+        assert "TRIM(content) != ''" in query
+        assert "ORDER BY ingested_at DESC" in query
+        assert params == {"limit": 5}
