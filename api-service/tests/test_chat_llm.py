@@ -31,6 +31,19 @@ class TestClassifyIntent:
         result = chat_llm.classify_intent("show me ransomware news")
         assert result == {"intent": "search", "keywords": ["ransomware"]}
 
+    def test_client_uses_hf_router_without_provider_and_configured_model(self, mocker):
+        from services import chat_llm
+        mocker.patch.object(chat_llm, "HF_TOKEN", "fake-token")
+        mock_client = MagicMock()
+        mock_client.chat.completions.create.return_value = _mock_response(
+            '{"intent": "chitchat", "keywords": []}'
+        )
+        client_cls = mocker.patch("huggingface_hub.InferenceClient", return_value=mock_client)
+        chat_llm.classify_intent("hello there")
+        client_cls.assert_called_once_with(base_url=chat_llm.HF_ROUTER_URL, token="fake-token")
+        assert "provider" not in client_cls.call_args.kwargs
+        assert mock_client.chat.completions.create.call_args.kwargs["model"] == chat_llm.COHERE_MODEL
+
     def test_markdown_fenced_json_stripped(self, mocker):
         from services import chat_llm
         mocker.patch.object(chat_llm, "HF_TOKEN", "fake-token")
